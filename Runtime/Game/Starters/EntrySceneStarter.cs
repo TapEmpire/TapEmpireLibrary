@@ -30,6 +30,9 @@ namespace TapEmpire.Game
         [SerializeField]
         private SystemSettings _systemSettings;
 
+        [SerializeField]
+        private float _stuckStartupDelay = 20f;
+
         [Header("Actions")]
         [SerializeReference]
         private IStartAction[] _startActions;
@@ -58,6 +61,7 @@ namespace TapEmpire.Game
         private void Awake()
         {
             _cancellationTokenSource = new CancellationTokenSource(); // CancellationTokenSource.CreateLinkedTokenSource(Application.exitCancellationToken);
+            ReportStuckStartupAsync(_cancellationTokenSource.Token).Forget();
             InstallServices(_cancellationTokenSource.Token).Forget();
         }
 
@@ -73,14 +77,43 @@ namespace TapEmpire.Game
 
         private async UniTask InstallServices(CancellationToken cancellationToken)
         {
-            await _servicesContainer.InitializeAsync(cancellationToken);
+            try
+            {
+                await _servicesContainer.InitializeAsync(cancellationToken);
 
-            _startActions.ForEach(action => {
-                _diContainer.Inject(action);
-                action.Apply();
-            });
+                _startActions.ForEach(action => {
+                    _diContainer.Inject(action);
+                    action.Apply();
+                });
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ReportFailedStartup(exception);
+                throw;
+            }
 
             _isInitialized = true;
+        }
+
+        private async UniTask ReportStuckStartupAsync(CancellationToken cancellationToken)
+        {
+            await UniTask.WaitForSeconds(_stuckStartupDelay, cancellationToken: cancellationToken);
+
+            var pendingService = _servicesContainer.FirstPending;
+            if (pendingService == null) return;
+
+            AndroidFirebaseAnalytics.LogEvent($"startup_stuck_{pendingService.GetType().Name}");
+        }
+
+        private void ReportFailedStartup(Exception exception)
+        {
+            var failedName = _servicesContainer.FirstPending?.GetType().Name ?? "StartActions";
+            AndroidFirebaseAnalytics.LogEvent($"startup_failed_{failedName}");
+
+            if (!FirebaseService.IsInitializedDeprecated)
+            {
+                AndroidFirebaseCrashlytics.RecordException(exception);
+            }
         }
 
         private void Start()

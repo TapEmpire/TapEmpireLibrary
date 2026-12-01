@@ -11,6 +11,18 @@ namespace TapEmpire.Services
 {
     public abstract class InitializablesContainer<T> where T : IInitializable
     {
+        public T FirstPending
+        {
+            get
+            {
+                var (ordered, unordered) = _runtimeList.Partition(initializable => initializable.Order >= 0);
+                return ordered
+                    .OrderBy(initializable => initializable.Order)
+                    .Concat(unordered)
+                    .FirstOrDefault(initializable => !initializable.Initialized);
+            }
+        }
+
         private readonly List<T> _runtimeList = new();
 
         private readonly DiContainer _diContainer;
