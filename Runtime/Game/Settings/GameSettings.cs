@@ -15,8 +15,8 @@ namespace TapEmpire.Settings
         public bool AutoRestartLevel;
 
         [Header("Ads")]
-        public bool AdsOnQuit = false;
-        public bool AdsOnRestart = true;
+        public int AdsOnQuitFromLevel = -1;
+        public int AdsOnRestartFromLevel = 0;
 
         [Header("Win flow")]
         public WinFlow WinFlow = WinFlow.Next;

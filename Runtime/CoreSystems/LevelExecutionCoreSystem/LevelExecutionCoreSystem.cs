@@ -206,12 +206,14 @@ namespace TapEmpire.CoreSystems
 
         protected bool AreAdsAllowed(FlowAction flow)
         {
-            return flow switch
+            var fromLevel = flow switch
             {
-                FlowAction.Quit => GameSettings.AdsOnQuit,
-                FlowAction.Restart => GameSettings.AdsOnRestart,
-                _ => true,
+                FlowAction.Quit => GameSettings.AdsOnQuitFromLevel,
+                FlowAction.Restart => GameSettings.AdsOnRestartFromLevel,
+                _ => 0,
             };
+
+            return fromLevel >= 0 && ExecutionData.Value.LevelIndex + 1 >= fromLevel;
         }
 
         protected FlowAction ConvertNextAction()
