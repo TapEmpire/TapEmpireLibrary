@@ -20,6 +20,7 @@ namespace TapEmpire.Services
             public int? BannerFromLevel;
             public int? RewardedFromLevel;
             public List<TimerData> TimerData;
+            public bool? ResetTimerAfterRewarded;
 
             public void FromSettings(AdsSettings settings)
             {
@@ -32,6 +33,7 @@ namespace TapEmpire.Services
                 BannerFromLevel = settings.BannerFromLevel;
                 RewardedFromLevel = settings.RewardedFromLevel;
                 TimerData = settings.TimerData;
+                ResetTimerAfterRewarded = settings.ResetTimerAfterRewarded;
             }
 
             public void ToSettings(AdsSettings settings)
@@ -49,6 +51,8 @@ namespace TapEmpire.Services
                     settings.TimerData.Clear();
                     settings.TimerData.AddRange(TimerData);
                 }
+
+                settings.ResetTimerAfterRewarded = ResetTimerAfterRewarded ?? settings.ResetTimerAfterRewarded;
             }
         }
     }

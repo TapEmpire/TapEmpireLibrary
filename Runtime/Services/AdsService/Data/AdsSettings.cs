@@ -26,6 +26,7 @@ namespace TapEmpire.Services
 
         [Header("Interstitial scheduling")]
         public List<TimerData> TimerData = new();
+        public bool ResetTimerAfterRewarded = true;
 
         [Header("Banner / MREC positioning")]
         public AdPosition BannerPosition = AdPosition.BottomCenter;
