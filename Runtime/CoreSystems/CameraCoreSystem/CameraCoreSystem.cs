@@ -16,6 +16,8 @@ namespace TapEmpire.CoreSystems
         [SerializeField] private float _bottomPadding = 0.0f;
         [SerializeField] private bool _alwaysReserveBannerSpace = false;
         [SerializeField] private float _minOrthographicSize = 10.0f;
+        [SerializeField] private bool _anchorToTop;
+        [SerializeField] private float _topInset;
 
         private ILevelExecutionCoreSystem _levelExecutionCoreSystem;
         private IAdsService _adsService;
@@ -58,11 +60,13 @@ namespace TapEmpire.CoreSystems
                 ? _bottomPadding + ToWorldHeight(levelView, BannerHeight, orthographicSize)
                 : _bottomPadding;
 
+            var y = _anchorToTop
+                ? levelView.GetLevelReference<Transform>("TopAnchor").position.y
+                  + ToWorldHeight(levelView, _topInset, orthographicSize) - orthographicSize
+                : bounds.min.y - bottomInset + orthographicSize;
+
             camera.orthographicSize = orthographicSize;
-            camera.transform.position = new Vector3(
-                bounds.center.x,
-                bounds.min.y - bottomInset + orthographicSize,
-                camera.transform.position.z);
+            camera.transform.position = new Vector3(bounds.center.x, y, camera.transform.position.z);
         }
 
         private static float ToWorldHeight(LevelView levelView, float referencePixels, float orthographicSize)
