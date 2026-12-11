@@ -13,11 +13,11 @@ namespace TapEmpire.CoreSystems
     [Serializable]
     public class CameraCoreSystem : Initializable, ICameraCoreSystem
     {
-        [SerializeField] private float _bottomPadding = 0.0f;
+        [SerializeField] private CameraAnchor _anchor;
+        [SerializeField] private float _worldInset;
+        [SerializeField] private float _uiInset;
         [SerializeField] private bool _alwaysReserveBannerSpace = false;
         [SerializeField] private float _minOrthographicSize = 10.0f;
-        [SerializeField] private bool _anchorToTop;
-        [SerializeField] private float _topInset;
 
         private ILevelExecutionCoreSystem _levelExecutionCoreSystem;
         private IAdsService _adsService;
@@ -56,14 +56,19 @@ namespace TapEmpire.CoreSystems
             var aspect = (float)Screen.width / Screen.height;
             var orthographicSize = Mathf.Max(bounds.size.x * 0.5f / aspect, _minOrthographicSize);
 
-            var bottomInset = (_alwaysReserveBannerSpace || _adsService.AdsEnabled.CurrentValue) //  && _adsService.Settings.EnableBanner
-                ? _bottomPadding + ToWorldHeight(levelView, BannerHeight, orthographicSize)
-                : _bottomPadding;
+            var inset = _worldInset + ToWorldHeight(levelView, _uiInset, orthographicSize);
+            var bannerSpace = (_alwaysReserveBannerSpace || _adsService.AdsEnabled.CurrentValue) //  && _adsService.Settings.EnableBanner
+                ? ToWorldHeight(levelView, BannerHeight, orthographicSize)
+                : 0f;
 
-            var y = _anchorToTop
-                ? levelView.GetLevelReference<Transform>("TopAnchor").position.y
-                  + ToWorldHeight(levelView, _topInset, orthographicSize) - orthographicSize
-                : bounds.min.y - bottomInset + orthographicSize;
+            var y = _anchor switch
+            {
+                CameraAnchor.Top =>
+                    levelView.GetLevelReference<Transform>("TopAnchor").position.y + inset - orthographicSize,
+                CameraAnchor.Center =>
+                    levelView.GetLevelReference<Transform>("TopAnchor").position.y + inset - _minOrthographicSize,
+                _ => bounds.min.y - inset - bannerSpace + orthographicSize,
+            };
 
             camera.orthographicSize = orthographicSize;
             camera.transform.position = new Vector3(bounds.center.x, y, camera.transform.position.z);
@@ -74,5 +79,12 @@ namespace TapEmpire.CoreSystems
             var canvas = levelView.GetLevelReference<Canvas>("Canvas");
             return referencePixels * canvas.scaleFactor / Screen.height * orthographicSize * 2.0f;
         }
+    }
+
+    public enum CameraAnchor
+    {
+        Bottom,
+        Top,
+        Center,
     }
 }
